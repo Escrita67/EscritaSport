@@ -1,6 +1,12 @@
 // Aguarda que todo o DOM esteja carregado antes de executar a lógica
 document.addEventListener('DOMContentLoaded', () => {
 
+  // URL base da API do Spring Boot
+  const API_URL = "http://localhost:8080/api/quadras";
+
+  // Lista que receberá os dados reais do banco
+  let quadras = [];
+
   // =========================================================================
   // 1. SELEÇÃO DOS ELEMENTOS DO DOM
   // =========================================================================
@@ -9,20 +15,38 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnNovaQuadra = document.getElementById("btn-nova-quadra");
 
   // =========================================================================
-  // 2. FUNÇÃO PARA DESENHAR OS CARTÕES DAS QUADRAS NA TELA
+  // 2. BUSCAR QUADRAS NA BASE DE DADOS (GET)
+  // =========================================================================
+  async function carregarQuadras() {
+    try {
+      const resposta = await fetch(API_URL);
+      if (!resposta.ok) throw new Error("Erro ao buscar quadras do servidor");
+
+      quadras = await resposta.json();
+      renderGridQuadras();
+    } catch (erro) {
+      console.error("Falha ao carregar quadras:", erro);
+      container.innerHTML = "<p>Não foi possível carregar as quadras da base de dados.</p>";
+    }
+  }
+
+  // =========================================================================
+  // 3. FUNÇÃO PARA DESENHAR OS CARTÕES DAS QUADRAS NA TELA
   // =========================================================================
   function renderGridQuadras() {
     container.innerHTML = "";
 
-    // NOTA: quadrasMock é carregado a partir do ficheiro js/shared.js
-    quadrasMock.forEach(quadra => {
+    quadras.forEach(quadra => {
+      // Compatibilidade caso o back-end envie 'precoPorHora' ou 'precoHora'
+      const valorHora = Number(quadra.precoPorHora ?? quadra.precoHora ?? 0);
+
       const card = document.createElement("div");
       card.className = "quadra-card";
 
       card.innerHTML = `
         <div class="quadra-banner">
           <span class="tag">Ativa</span>
-          <span class="quadra-preco">R$ ${quadra.precoHora.toFixed(2)}/h</span>
+          <span class="quadra-preco">R$ ${valorHora.toFixed(2).replace('.', ',')}/h</span>
         </div>
         <div class="quadra-details">
           <h3 class="quadra-nome">${quadra.nome}</h3>
@@ -45,42 +69,69 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Atualiza o indicador (KPI) com a quantidade atual de quadras
-    kpiTotalQuadras.textContent = quadrasMock.length;
-  }
-
-  // =========================================================================
-  // 3. FUNÇÃO PARA REMOVER UMA QUADRA PELO ID
-  // =========================================================================
-  function removerQuadraItem(id) {
-    if (confirm("Remover esta quadra?")) {
-      const indice = quadrasMock.findIndex(q => q.id === id);
-      if (indice !== -1) {
-        quadrasMock.splice(indice, 1);
-        renderGridQuadras();
-      }
+    if (kpiTotalQuadras) {
+      kpiTotalQuadras.textContent = quadras.length;
     }
   }
 
   // =========================================================================
-  // 4. EVENTOS DE CLIQUE (CADASTRAR E EXCLUIR)
+  // 4. FUNÇÃO PARA REMOVER UMA QUADRA NA BASE DE DADOS (DELETE)
+  // =========================================================================
+  async function removerQuadraItem(id) {
+    if (!confirm("Remover esta quadra?")) return;
+
+    try {
+      const resposta = await fetch(`${API_URL}/${id}`, {
+        method: "DELETE"
+      });
+
+      if (resposta.ok) {
+        await carregarQuadras(); // Recarrega a lista atualizada do banco
+      } else {
+        alert("Não foi possível excluir a quadra. Verifique se há reservas vinculadas a ela.");
+      }
+    } catch (erro) {
+      console.error("Erro ao excluir quadra:", erro);
+    }
+  }
+
+  // =========================================================================
+  // 5. EVENTOS DE CLIQUE (CADASTRAR E EXCLUIR)
   // =========================================================================
 
-  // Evento do botão "+ Cadastrar Nova Quadra" no topo
-  btnNovaQuadra.addEventListener("click", () => {
+  // Evento do botão "+ Cadastrar Nova Quadra" no topo (POST)
+  btnNovaQuadra.addEventListener("click", async () => {
     const nome = prompt("Nome da Quadra:");
     if (!nome) return;
 
     const tipoPiso = prompt("Tipo de Piso:");
-    const precoHora = parseFloat(prompt("Preço por hora (R$):", "120.00"));
+    if (!tipoPiso) return;
 
-    if (nome && tipoPiso && !isNaN(precoHora)) {
-      quadrasMock.push({
-        id: Date.now(),
+    const precoInput = prompt("Preço por hora (R$):", "120.00");
+    const preco = parseFloat(precoInput ? precoInput.replace(',', '.') : NaN);
+
+    if (nome.trim() && tipoPiso.trim() && !isNaN(preco)) {
+      const novaQuadra = {
         nome: nome.trim(),
         tipoPiso: tipoPiso.trim(),
-        precoHora: precoHora
-      });
-      renderGridQuadras();
+        precoPorHora: preco // Alinhado com a entidade Quadra do seu Spring Boot
+      };
+
+      try {
+        const resposta = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(novaQuadra)
+        });
+
+        if (resposta.ok) {
+          await carregarQuadras(); // Busca a quadra recém-salva no banco
+        } else {
+          alert("Erro ao salvar a quadra na base de dados.");
+        }
+      } catch (erro) {
+        console.error("Erro ao cadastrar quadra:", erro);
+      }
     }
   });
 
@@ -93,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Renderização inicial ao abrir a página
-  renderGridQuadras();
+  // Inicialização: busca os dados reais do banco ao abrir a página
+  carregarQuadras();
 
 });
