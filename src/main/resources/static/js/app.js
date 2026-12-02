@@ -1,133 +1,205 @@
-// Dados iniciais (simulando persistência H2 / MySQL)
-let quadras = [
-  { id: 1, nome: "Quadra 1 - Beach Tennis Master", tipoPiso: "Areia Quartzo", precoHora: 120.00 },
-  { id: 2, nome: "Quadra 2 - Padel Indoor", tipoPiso: "Grama Sintética", precoHora: 140.00 },
-  { id: 3, nome: "Quadra 3 - Futsal & Vôlei", tipoPiso: "Madeira Flutuante", precoHora: 110.00 }
-];
+// URL base da sua API (ajuste a porta ou caminho se necessário)
+const API_URL = "http://localhost:8080/api";
 
-let reservas = [
-  { id: 101, quadraId: 1, cliente: "Francisco António", data: "2026-11-24", horaInicio: "18:00", horaFim: "19:00", emailEnviado: true },
-  { id: 102, quadraId: 2, cliente: "Desconhecido", data: "2027-10-24", horaInicio: "19:00", horaFim: "20:30", emailEnviado: true }
-];
+// Arrays iniciados vazios (serão preenchidos com os dados do banco)
+let quadras = [];
+let reservas = [];
 
 function formatMoeda(valor) {
-  return "R$ " + Number(valor).toFixed(2).replace('.', ',');
+    return "R$ " + Number(valor).toFixed(2).replace('.', ',');
 }
 
-// Renderiza o select do form e a tabela de quadras
+// ==========================================
+// 1. CARREGAR DADOS DA BASE DE DADOS (GET)
+// ==========================================
+
+async function carregarQuadras() {
+    try {
+        const resposta = await fetch(`${API_URL}/quadras`);
+        if (!resposta.ok) throw new Error("Erro ao buscar quadras");
+        
+        quadras = await resposta.json();
+        renderQuadras();
+    } catch (erro) {
+        console.error("Falha ao carregar quadras:", erro);
+    }
+}
+
+async function carregarReservas() {
+    try {
+        const resposta = await fetch(`${API_URL}/reservas`);
+        if (!resposta.ok) throw new Error("Erro ao buscar reservas");
+        
+        reservas = await resposta.json();
+        renderReservas();
+    } catch (erro) {
+        console.error("Falha ao carregar reservas:", erro);
+    }
+}
+
+// ==========================================
+// 2. RENDERIZAÇÃO NA TELA
+// ==========================================
+
 function renderQuadras() {
-  const select = document.getElementById("reserva-quadra");
-  const tbody = document.querySelector("#tabela-quadras tbody");
-  
-  select.innerHTML = '<option value="">-- Selecione uma Quadra --</option>';
-  tbody.innerHTML = "";
+    const select = document.getElementById("reserva-quadra");
+    const tbody = document.querySelector("#tabela-quadras tbody");
 
-  quadras.forEach(q => {
-    select.innerHTML += `<option value="${q.id}">${q.nome} (${formatMoeda(q.precoHora)}/h)</option>`;
-    tbody.innerHTML += `
-      <tr>
-        <td><strong>${q.nome}</strong></td>
-        <td>${q.tipoPiso}</td>
-        <td>${formatMoeda(q.precoHora)}</td>
-        <td><button class="btn-delete" onclick="removerQuadra(${q.id})">Excluir</button></td>
-      </tr>`;
-  });
+    select.innerHTML = '<option value="">-- Selecione uma Quadra --</option>';
+    tbody.innerHTML = "";
+
+    quadras.forEach(q => {
+        select.innerHTML += `<option value="${q.id}">${q.nome} (${formatMoeda(q.precoHora)}/h)</option>`;
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${q.nome}</strong></td>
+                <td>${q.tipoPiso}</td>
+                <td>${formatMoeda(q.precoHora)}</td>
+                <td><button class="btn-delete" onclick="removerQuadra(${q.id})">Excluir</button></td>
+            </tr>`;
+    });
 }
 
-// Renderiza a tabela de reservas
 function renderReservas() {
-  const tbody = document.querySelector("#tabela-reservas tbody");
-  tbody.innerHTML = "";
+    const tbody = document.querySelector("#tabela-reservas tbody");
+    tbody.innerHTML = "";
 
-  reservas.forEach(r => {
-    const quadra = quadras.find(q => q.id === r.quadraId);
-    const nomeQuadra = quadra ? quadra.nome : `Quadra #${r.quadraId}`;
-    tbody.innerHTML += `
-      <tr>
-        <td><strong>${r.cliente}</strong></td>
-        <td>${nomeQuadra}</td>
-        <td>${r.data}</td>
-        <td>${r.horaInicio} - ${r.horaFim}</td>
-        <td><span style="color: #10b981; font-weight: 600;">✓ Enviado com Sucesso</span></td>
-      </tr>`;
-  });
+    reservas.forEach(r => {
+        // Caso o Spring retorne o objeto 'quadra' aninhado ou apenas 'quadraId'
+        const idDaQuadra = r.quadra ? r.quadra.id : r.quadraId;
+        const quadra = quadras.find(q => q.id === idDaQuadra);
+        const nomeQuadra = quadra ? quadra.nome : `Quadra #${idDaQuadra}`;
+
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${r.cliente}</strong></td>
+                <td>${nomeQuadra}</td>
+                <td>${r.data}</td>
+                <td>${r.horaInicio} - ${r.horaFim}</td>
+                <td><span style="color: #10b981; font-weight: 600;">✓ Enviado com Sucesso</span></td>
+            </tr>`;
+    });
 }
 
-// CRUD: Cadastro de Quadra
-document.getElementById("form-quadra").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const nome = document.getElementById("quadra-nome").value.trim();
-  const tipoPiso = document.getElementById("quadra-piso").value.trim();
-  const precoHora = parseFloat(document.getElementById("quadra-preco").value);
+// ==========================================
+// 3. CADASTRO E EXCLUSÃO DE QUADRAS (POST / DELETE)
+// ==========================================
 
-  if (!nome || !tipoPiso || isNaN(precoHora)) return;
+document.getElementById("form-quadra").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById("quadra-nome").value.trim();
+    const tipoPiso = document.getElementById("quadra-piso").value.trim();
+    const precoHora = parseFloat(document.getElementById("quadra-preco").value);
 
-  quadras.push({
-    id: Date.now(),
-    nome,
-    tipoPiso,
-    precoHora
-  });
+    if (!nome || !tipoPiso || isNaN(precoHora)) return;
 
-  e.target.reset();
-  renderQuadras();
+    const novaQuadra = { nome, tipoPiso, precoHora };
+
+    try {
+        const resposta = await fetch(`${API_URL}/quadras`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(novaQuadra)
+        });
+
+        if (resposta.ok) {
+            e.target.reset();
+            await carregarQuadras(); // Recarrega a lista atualizada do banco
+        } else {
+            alert("Erro ao salvar a quadra na base de dados.");
+        }
+    } catch (erro) {
+        console.error("Erro na requisição:", erro);
+    }
 });
 
-// CRUD: Exclusão de Quadra
-function removerQuadra(id) {
-  quadras = quadras.filter(q => q.id !== id);
-  renderQuadras();
+async function removerQuadra(id) {
+    try {
+        const resposta = await fetch(`${API_URL}/quadras/${id}`, {
+            method: "DELETE"
+        });
+
+        if (resposta.ok) {
+            await carregarQuadras(); // Atualiza a tabela após excluir no banco
+        } else {
+            alert("Não foi possível excluir a quadra. Verifique se existem reservas vinculadas a ela.");
+        }
+    } catch (erro) {
+        console.error("Erro ao excluir:", erro);
+    }
 }
 
-// CRUD & Validador de Conflito de Horário
-document.getElementById("form-reserva").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const alertaErro = document.getElementById("alerta-conflito");
-  const alertaSucesso = document.getElementById("alerta-sucesso");
-  alertaErro.style.display = "none";
-  alertaSucesso.style.display = "none";
+// ==========================================
+// 4. CADASTRO DE RESERVA (POST)
+// ==========================================
 
-  const quadraId = parseInt(document.getElementById("reserva-quadra").value);
-  const cliente = document.getElementById("reserva-cliente").value.trim();
-  const data = document.getElementById("reserva-data").value;
-  const inicio = document.getElementById("reserva-inicio").value;
-  const fim = document.getElementById("reserva-fim").value;
+document.getElementById("form-reserva").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alertaErro = document.getElementById("alerta-conflito");
+    const alertaSucesso = document.getElementById("alerta-sucesso");
+    alertaErro.style.display = "none";
+    alertaSucesso.style.display = "none";
 
-  if (inicio >= fim) {
-    alertaErro.innerHTML = "⚠️ A <strong>hora de início</strong> deve ser estritamente anterior à <strong>hora de fim</strong>.";
-    alertaErro.style.display = "block";
-    return;
-  }
+    const quadraId = parseInt(document.getElementById("reserva-quadra").value);
+    const cliente = document.getElementById("reserva-cliente").value.trim();
+    const data = document.getElementById("reserva-data").value;
+    const inicio = document.getElementById("reserva-inicio").value;
+    const fim = document.getElementById("reserva-fim").value;
 
-  // REGRA DO CRUD: Validar se a quadra já está ocupada no mesmo horário
-  // Sobreposição: nova_inicio < existente_fim && nova_fim > existente_inicio
-  const conflito = reservas.some(r => {
-    if (r.quadraId !== quadraId || r.data !== data) return false;
-    return (inicio < r.horaFim && fim > r.horaInicio);
-  });
+    if (inicio >= fim) {
+        alertaErro.innerHTML = "⚠️ A <strong>hora de início</strong> deve ser estritamente anterior à <strong>hora de fim</strong>.";
+        alertaErro.style.display = "block";
+        return;
+    }
 
-  if (conflito) {
-    alertaErro.innerHTML = "⚠️ <strong>Conflito detectado!</strong> Esta quadra já está reservada no período selecionado.";
-    alertaErro.style.display = "block";
-    return;
-  }
+    // Validação rápida no front-end (ideal manter também no Spring Boot)
+    const conflito = reservas.some(r => {
+        const rQuadraId = r.quadra ? r.quadra.id : r.quadraId;
+        if (rQuadraId !== quadraId || r.data !== data) return false;
+        return (inicio < r.horaFim && fim > r.horaInicio);
+    });
 
-  // Se passou sem conflito: cadastra e simula envio do Spring Mail
-  reservas.push({
-    id: Date.now(),
-    quadraId,
-    cliente,
-    data,
-    horaInicio: inicio,
-    horaFim: fim,
-    emailEnviado: true
-  });
+    if (conflito) {
+        alertaErro.innerHTML = "⚠️ <strong>Conflito detectado!</strong> Esta quadra já está reservada no período selecionado.";
+        alertaErro.style.display = "block";
+        return;
+    }
 
-  alertaSucesso.style.display = "block";
-  e.target.reset();
-  renderReservas();
+    // Payload enviado para o Spring Boot
+    const novaReserva = {
+        quadraId: quadraId, // Nota: Se o seu Controller espera um objeto, use -> quadra: { id: quadraId }
+        cliente: cliente,
+        data: data,
+        horaInicio: inicio,
+        horaFim: fim
+    };
+
+    try {
+        const resposta = await fetch(`${API_URL}/reservas`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(novaReserva)
+        });
+
+        if (resposta.ok) {
+            alertaSucesso.style.display = "block";
+            e.target.reset();
+            await carregarReservas(); // Busca a reserva salva no banco
+        } else {
+            // Caso o Spring Boot retorne erro de conflito (ex: HTTP 409 Conflict ou 400 Bad Request)
+            const msgErro = await resposta.text();
+            alertaErro.innerHTML = `⚠️ ${msgErro || "Erro ao registrar reserva no servidor."}`;
+            alertaErro.style.display = "block";
+        }
+    } catch (erro) {
+        console.error("Erro ao salvar reserva:", erro);
+    }
 });
 
-// Inicialização
-renderQuadras();
-renderReservas();
+// ==========================================
+// INICIALIZAÇÃO DA PÁGINA
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+    carregarQuadras();
+    carregarReservas();
+});
