@@ -1,4 +1,4 @@
-package com.escritasport.model.repository;
+package com.escritasport.repository;
 
 import com.escritasport.model.Quadra;
 import org.springframework.data.jpa.repository.JpaRepository;
