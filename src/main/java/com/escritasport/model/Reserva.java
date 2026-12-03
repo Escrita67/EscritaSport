@@ -12,8 +12,9 @@ public class Reserva {
     @GeneratedValue(strategy = GenerationType.IDENTITY) // Chave primária com auto incremento
     private Long id;
 
-    @Column(name = "quadra_id") // Chave estrangeira que referencia o ID da quadra reservada
-    private Long quadraId;
+    @ManyToOne // Relacionamento muitos-para-um com a entidade Quadra
+    @JoinColumn(name = "quadra_id") // Chave estrangeira que referencia o ID da quadra reservada
+    private Quadra quadra;
 
     @Column(name = "nome_cliente") // Nome do cliente responsável pela reserva
     private String nomeCliente;
@@ -34,8 +35,8 @@ public class Reserva {
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    public Long getQuadraId() { return quadraId; }
-    public void setQuadraId(Long quadraId) { this.quadraId = quadraId; }
+    public Quadra getQuadra() { return quadra; }
+    public void setQuadra(Quadra quadra) { this.quadra = quadra; }
 
     public String getNomeCliente() { return nomeCliente; }
     public void setNomeCliente(String nomeCliente) { this.nomeCliente = nomeCliente; }
