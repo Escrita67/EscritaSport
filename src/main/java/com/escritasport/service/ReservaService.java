@@ -6,72 +6,84 @@ import com.escritasport.repository.QuadraRepository;
 import com.escritasport.repository.ReservaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@Service 
-
+@Service
 public class ReservaService {
-    
-    @Autowired 
+
+    @Autowired
     private ReservaRepository reservaRepository;
-    @Autowired 
+
+    @Autowired
     private QuadraRepository quadraRepository;
-    @Autowired 
+
+    @Autowired
     private EmailService emailService;
 
-    public Reserva criarReserva(Reserva reserva){
-
-        if (!reserva.getHoraInicio().isBefore(reserva.getHoraFim())){
-            throw new IllegalArgumentException("A hora de início deve ser anterior à hora de fim");
+    @Transactional
+    public Reserva criarReserva(Reserva reserva) {
+        // Valido se os horários foram preenchidos e se o início é antes do fim
+        if (reserva.getHoraInicio() == null || reserva.getHoraFim() == null || !reserva.getHoraInicio().isBefore(reserva.getHoraFim())) {
+            throw new IllegalArgumentException("A hora de início deve ser anterior à hora de fim.");
         }
 
-        Quadra quadra = quadraRepository.findById(reserva.getQuadra().getId()).orElseThrow(() -> new IllegalArgumentException("Quadra não foi encontrada"));
+        // Valido se a quadra foi informada na requisição
+        if (reserva.getQuadra() == null || reserva.getQuadra().getId() == null) {
+            throw new IllegalArgumentException("É obrigatório selecionar uma quadra.");
+        }
+
+        Quadra quadra = quadraRepository.findById(reserva.getQuadra().getId())
+            .orElseThrow(() -> new IllegalArgumentException("Quadra não foi encontrada."));
         reserva.setQuadra(quadra);
 
-        boolean ocupado = reservaRepository.existeConflitoHorario(
-            reserva.getId(),
+        // Verifico se já existe reserva sobreposta para esta quadra e data
+        boolean ocupado = reservaRepository.existsByQuadraIdAndDataAndHoraInicioLessThanAndHoraFimGreaterThan(
+            quadra.getId(),
             reserva.getData(),
-            reserva.getHoraInicio(),
-            reserva.getHoraFim()
-
+            reserva.getHoraFim(),
+            reserva.getHoraInicio()
         );
-        if (ocupado){
-            throw new IllegalArgumentException("Conflito: O horário selecionado já está ocupado para a quadra escolhida.");
 
+        if (ocupado) {
+            // Uso IllegalStateException para que o Controller retorne HTTP 409 (Conflict)
+            throw new IllegalStateException("Conflito: O horário selecionado já está ocupado para a quadra escolhida.");
         }
 
         Reserva reservaSalva = reservaRepository.save(reserva);
         emailService.enviarEmailConfirmacao(reservaSalva);
         return reservaSalva;
     }
-    // Adicione este método dentro da classe ReservaService:
 
+    @Transactional
     public Reserva atualizarReserva(Long id, Reserva dadosAtualizados) {
-        // 1. Verifica se a reserva que queremos editar realmente existe no banco
         Reserva reservaExistente = reservaRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Reserva não encontrada para edição."));
 
-        // 2. Valida se a hora de início é menor que a hora de fim
-        if (!dadosAtualizados.getHoraInicio().isBefore(dadosAtualizados.getHoraFim())) {
+        if (dadosAtualizados.getHoraInicio() == null || dadosAtualizados.getHoraFim() == null || !dadosAtualizados.getHoraInicio().isBefore(dadosAtualizados.getHoraFim())) {
             throw new IllegalArgumentException("A hora de início deve ser anterior à hora de fim.");
         }
 
-        // 3. Busca e valida a quadra informada
+        if (dadosAtualizados.getQuadra() == null || dadosAtualizados.getQuadra().getId() == null) {
+            throw new IllegalArgumentException("É obrigatório selecionar uma quadra.");
+        }
+
         Quadra quadra = quadraRepository.findById(dadosAtualizados.getQuadra().getId())
             .orElseThrow(() -> new IllegalArgumentException("Quadra não encontrada."));
 
-        // 4. Verifica conflito de horário ignorando a própria reserva que está sendo editada
-        boolean ocupado = reservaRepository.existeConflitoHorario(
-            id,
+        // Verifico conflito ignorando a própria reserva que estou editando
+        boolean ocupado = reservaRepository.existsByQuadraIdAndDataAndIdNotAndHoraInicioLessThanAndHoraFimGreaterThan(
+            quadra.getId(),
             dadosAtualizados.getData(),
-            dadosAtualizados.getHoraInicio(),
-            dadosAtualizados.getHoraFim()
+            id,
+            dadosAtualizados.getHoraFim(),
+            dadosAtualizados.getHoraInicio()
         );
 
         if (ocupado) {
-            throw new RuntimeException("Conflito: Já existe outra reserva nesta quadra neste novo horário.");
+            // Uso IllegalStateException para que o Controller retorne HTTP 409 (Conflict)
+            throw new IllegalStateException("Conflito: Já existe outra reserva nesta quadra neste novo horário.");
         }
 
-        // 5. Atualiza os campos da reserva existente com os novos dados
         reservaExistente.setData(dadosAtualizados.getData());
         reservaExistente.setHoraInicio(dadosAtualizados.getHoraInicio());
         reservaExistente.setHoraFim(dadosAtualizados.getHoraFim());
@@ -79,8 +91,6 @@ public class ReservaService {
         reservaExistente.setEmailCliente(dadosAtualizados.getEmailCliente());
         reservaExistente.setQuadra(quadra);
 
-        // 6. Salva as alterações no MySQL
         return reservaRepository.save(reservaExistente);
     }
-
 }
