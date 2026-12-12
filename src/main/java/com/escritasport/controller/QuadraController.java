@@ -3,6 +3,7 @@ package com.escritasport.controller;
 import com.escritasport.model.Quadra;
 import com.escritasport.repository.QuadraRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/quadras")
+@CrossOrigin(origins = "*")
 public class QuadraController {
 
     @Autowired
@@ -55,12 +57,16 @@ public class QuadraController {
 
     // DELETE /api/quadras/{id} -> Remove
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletar(@PathVariable Long id) {
+    public ResponseEntity<?> deletar(@PathVariable Long id) {
         if (!quadraRepository.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        quadraRepository.deleteById(id);
-        return ResponseEntity.noContent().build();
+        try {
+            quadraRepository.deleteById(id);
+            return ResponseEntity.noContent().build();
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Não é possível excluir esta quadra pois existem reservas vinculadas a ela.");
+        }
     }
 }
-
