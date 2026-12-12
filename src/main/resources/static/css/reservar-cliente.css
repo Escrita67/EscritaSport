@@ -94,7 +94,7 @@
 
 .col-acoes {
   text-align: right !important;
-  width: 160px;
+  width: 180px;
 }
 
 /* =========================================================================
@@ -138,7 +138,8 @@
   color: #090c12;
 }
 
-.btn-remover {
+.btn-remover,
+.btn-excluir-row {
   background: rgba(239, 68, 68, 0.14);
   color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.3);
@@ -148,11 +149,14 @@
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s, color 0.2s;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  margin-left: 6px;
 }
 
-.btn-remover:hover {
-  background: rgba(239, 68, 68, 0.28);
+.btn-remover:hover,
+.btn-excluir-row:hover {
+  background: #ef4444;
+  border-color: #ef4444;
   color: #ffffff;
 }
 
@@ -318,4 +322,9 @@
 
 .btn-modal-salvar:hover {
   filter: brightness(1.08);
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: inherit;
 }
