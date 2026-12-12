@@ -20,17 +20,17 @@
       <li><a href="reservar-clientes.html">📑 Reservas &amp; Clientes</a></li>
       <li><a href="quadras.html">🎾 Gestão de Quadras</a></li>
       <li><a href="configuracoes.html">⚙️ Configurações</a></li>
-      <li><a href="index.html">🚀 Painel Direto (CRUD)</a></li>
+      <li><a href="index.html">🚀 Painel (CRUD)</a></li>
     </ul>
 
     <!-- Perfil do Dono da Sessão e Botão Sair -->
     <div class="user-session-box">
       <div class="user-info">
-        <img src="img/avatar-dono.png" alt="Foto do Gestor" class="user-avatar" id="sessao-foto"
+        <img src="img/soccer-ball.png" alt="Foto do Gestor" class="user-avatar" id="sessao-foto"
              onerror="this.onerror=null; this.src='https://ui-avatars.com';">
         <div class="user-details">
-          <span class="user-name" id="sessao-nome">Carlos Silva</span>
-          <span class="user-role" id="sessao-cargo">Dono da Arena</span>
+          <span class="user-name" id="sessao-nome">Gestor</span>
+          <span class="user-role" id="sessao-cargo">Funcionário</span>
         </div>
       </div>
       <button type="button" id="btn-sair" class="btn-logout" title="Encerrar sessão">
@@ -43,7 +43,10 @@
   <main class="main-content">
     <header class="topbar">
       <h2 class="topbar-title">Grade de Ocupação em Tempo Real</h2>
-      <a href="index.html" class="btn btn-primary">+ Nova Reserva</a>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input type="date" id="filtro-data-grade" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;">
+        <a href="index.html" class="btn btn-primary">+ Nova Reserva</a>
+      </div>
     </header>
 
     <div class="content-body">
@@ -51,18 +54,18 @@
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="label">Taxa de Ocupação Hoje</div>
-          <div class="value" id="kpi-ocupacao">78%</div>
-          <div class="sub">↗ +12% vs. semana anterior</div>
+          <div class="value" id="kpi-ocupacao">0%</div>
+          <div class="sub">Slots ocupados na data selecionada</div>
         </div>
         <div class="kpi-card">
           <div class="label">Reservas Confirmadas</div>
-          <div class="value" id="kpi-reservas-count">24 slots</div>
+          <div class="value" id="kpi-reservas-count">0 reservas</div>
           <div class="sub">Beach Tennis &bull; Futsal</div>
         </div>
         <div class="kpi-card">
           <div class="label">Receita Estimada Dia</div>
-          <div class="value">R$ 2.840,00</div>
-          <div class="sub">Preço médio R$ 118,33/h</div>
+          <div class="value" id="kpi-receita-dia">R$ 0,00</div>
+          <div class="sub">Soma proporcional das reservas</div>
         </div>
       </div>
 
@@ -77,26 +80,26 @@
   </main>
 
   <!-- ===================================================================
-       MODAL DE RESERVA RÁPIDA (Substitui o alert do navegador)
+       MODAL DE RESERVA RÁPIDA (Com início/fim livres, e-mail e valor total)
        =================================================================== -->
   <div id="modal-reserva" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>⚡ Reserva Rápida de Horário</h3>
+        <h3>⚡ Reserva de Horário</h3>
         <button type="button" id="btn-fechar-modal" class="modal-close">&times;</button>
       </div>
 
       <form id="form-reserva-rapida">
-        <!-- Dados ocultos da quadra e hora clicada -->
+        <!-- Dados ocultos da quadra -->
         <input type="hidden" id="modal-quadra-id">
 
         <div class="modal-info-badge">
           <span id="modal-quadra-nome">Quadra</span> &bull;
-          <strong id="modal-horario-texto">00:00 - 01:00</strong>
+          <strong id="modal-preco-hora-texto">R$ 0,00/h</strong>
         </div>
 
         <div class="modal-form-group">
-          <label for="modal-cliente-nome">Nome do Cliente / Atleta</label>
+          <label for="modal-cliente-nome">Nome do Cliente / Atleta *</label>
           <input
             type="text"
             id="modal-cliente-nome"
@@ -107,13 +110,42 @@
         </div>
 
         <div class="modal-form-group">
-          <label for="modal-data">Data da Partida</label>
+          <label for="modal-cliente-email">E-mail do Cliente (Confirmação Spring Mail) *</label>
+          <input
+            type="email"
+            id="modal-cliente-email"
+            placeholder="cliente@email.com"
+            required
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="modal-form-group">
+          <label for="modal-data">Data da Partida *</label>
           <input type="date" id="modal-data" required>
+        </div>
+
+        <!-- Seleção livre de Hora Início e Hora Fim -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="modal-form-group">
+            <label for="modal-hora-inicio">Início da Partida *</label>
+            <select id="modal-hora-inicio" required></select>
+          </div>
+          <div class="modal-form-group">
+            <label for="modal-hora-fim">Fim da Partida *</label>
+            <select id="modal-hora-fim" required></select>
+          </div>
+        </div>
+
+        <!-- Exibição automática do Custo Total -->
+        <div class="modal-info-badge" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+          <span>Custo Total Estimado:</span>
+          <strong id="modal-custo-total" style="font-size: 1.15rem; color: #16a34a;">R$ 0,00</strong>
         </div>
 
         <div class="modal-actions">
           <button type="button" id="btn-cancelar-modal" class="btn btn-secondary">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Confirmar Reserva</button>
+          <button type="submit" class="btn btn-primary">Confirmar &amp; Enviar E-mail</button>
         </div>
       </form>
     </div>
