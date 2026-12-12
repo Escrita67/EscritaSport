@@ -7,13 +7,12 @@
   <title>EscritaSport - Gestão de Quadras</title>
   <link rel="icon" href="img/sport-favicon.png">
 
-
   <!-- Estilos globais partilhados e estilos específicos desta página -->
   <link rel="stylesheet" href="css/shared.css">
   <link rel="stylesheet" href="css/quadras.css">
 
   <!-- Importação da família tipográfica Plus Jakarta Sans -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://googleapis.com">
 </head>
 <body>
 
@@ -22,7 +21,7 @@
        =================================================================== -->
   <aside class="sidebar">
     <div class="brand"><div class="brand-logo"><a href="grade-horario.html">⚡ EscritaSport </a></div></div>
-    <div class="arena-badge">📍 Arena Central &amp;</div>
+    <div class="arena-badge">📍 Arena Central Beach &amp; Futsal</div>
 
     <!-- Menu principal do sistema -->
     <ul class="nav-links">
@@ -30,7 +29,7 @@
       <li><a href="reservar-clientes.html">📑 Reservas &amp; Clientes</a></li>
       <li><a href="quadras.html" class="active">🎾 Gestão de Quadras</a></li>
       <li><a href="configuracoes.html">⚙️ Configurações</a></li>
-      <li><a href="index.html">🚀 Painel</a></li>
+      <li><a href="index.html">🚀 Painel Direto (CRUD)</a></li>
     </ul>
   </aside>
 
@@ -53,12 +52,12 @@
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="label">Total de Quadras</div>
-          <div class="value" id="kpi-total-quadras">4</div>
-          <div class="sub">3 Operando &bull; 1 Manutenção</div>
+          <div class="value" id="kpi-total-quadras">0</div>
+          <div class="sub">Operando na arena</div>
         </div>
         <div class="kpi-card">
           <div class="label">Ticket Médio / Hora</div>
-          <div class="value">R$ 132,50</div>
+          <div class="value" id="kpi-ticket-medio">R$ 0,00</div>
           <div class="sub">Tarifa base dos pisos</div>
         </div>
       </div>
@@ -72,7 +71,7 @@
     </div>
   </main>
 
-  <!-- Dados e funções partilhadas (quadrasMock) -->
+  <!-- Dados e funções partilhadas -->
   <script src="js/shared.js"></script>
   <!-- Script responsável por renderizar, adicionar e remover quadras -->
   <script src="js/quadras.js"></script>
