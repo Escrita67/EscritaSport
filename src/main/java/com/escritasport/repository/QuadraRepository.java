@@ -2,8 +2,11 @@ package com.escritasport.repository;
 
 import com.escritasport.model.Quadra;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-// Ao estender JpaRepository, a interface QuadraRepository herda métodos para operações CRUD e consultas no banco de dados para a entidade Quadra.
+// Interface de acesso ao banco de dados para Quadra. 
+// O Spring Data JPA implementa automaticamente métodos como save(), findAll(), findById() e delete().
+@Repository
 public interface QuadraRepository extends JpaRepository<Quadra, Long> {
     
 }
