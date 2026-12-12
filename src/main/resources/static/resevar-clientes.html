@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/reservar-cliente.css">
 
   <!-- Importação da fonte Plus Jakarta Sans -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://googleapis.com">
 </head>
 <body>
 
@@ -25,7 +25,7 @@
 
     <ul class="nav-links">
       <li><a href="grade-horario.html">📅 Grade de Horários</a></li>
-      <li><a href="resevar-clientes.html" class="active">📑 Reservas &amp; Clientes</a></li>
+      <li><a href="reservar-clientes.html" class="active">📑 Reservas &amp; Clientes</a></li>
       <li><a href="quadras.html">🎾 Gestão de Quadras</a></li>
       <li><a href="configuracoes.html">⚙️ Configurações</a></li>
       <li><a href="index.html">🚀 Painel Direto (CRUD)</a></li>
@@ -91,54 +91,6 @@
     </div>
   </main>
 
-  <!-- ===================================================================
-       MODAL DE EDIÇÃO DE RESERVA
-       =================================================================== -->
-  <div id="modal-editar-reserva" class="modal-overlay">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>✏️ Editar Reserva</h3>
-        <button type="button" id="btn-fechar-editar" class="modal-close">&times;</button>
-      </div>
-
-      <div id="editar-alerta-erro" class="modal-erro-msg" style="display: none;"></div>
-
-      <form id="form-editar-reserva">
-        <input type="hidden" id="edit-reserva-id">
-
-        <div class="modal-form-group">
-          <label for="edit-cliente">Nome do Cliente / Atleta</label>
-          <input type="text" id="edit-cliente" required autocomplete="off">
-        </div>
-
-        <div class="modal-form-group">
-          <label for="edit-quadra">Quadra</label>
-          <select id="edit-quadra" required></select>
-        </div>
-
-        <div class="modal-form-group">
-          <label for="edit-data">Data da Partida</label>
-          <input type="date" id="edit-data" required>
-        </div>
-
-        <div class="modal-form-row">
-          <div class="modal-form-group">
-            <label for="edit-hora-inicio">Hora Início</label>
-            <input type="time" id="edit-hora-inicio" required>
-          </div>
-          <div class="modal-form-group">
-            <label for="edit-hora-fim">Hora Fim</label>
-            <input type="time" id="edit-hora-fim" required>
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" id="btn-cancelar-editar" class="btn btn-secondary">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Salvar Alterações</button>
-        </div>
-      </form>
-    </div>
-  </div>
   <!-- ===================================================================
        MODAL DE EDIÇÃO / ATUALIZAÇÃO DE RESERVA
        =================================================================== -->
