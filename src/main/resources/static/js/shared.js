@@ -1,16 +1,15 @@
+// URL base da API Spring Boot
+const API_URL = "http://localhost:8080/api";
 
-// Dados simulando o banco de dados H2 / MySQL
-let quadrasMock = [
-  { id: 1, nome: "Quadra 1 - Beach Tennis Master", tipoPiso: "Areia Quartzo Especial", precoHora: 130.00 },
-  { id: 2, nome: "Quadra 2 - Beach Tennis Sunset", tipoPiso: "Areia Lavada Premium", precoHora: 110.00 },
-  { id: 3, nome: "Quadra 3 - Futsal Society Champions", tipoPiso: "Grama Sintética 50mm", precoHora: 160.00 },
-  { id: 4, nome: "Quadra 4 - Arena Futsal Clássica", tipoPiso: "Parquet Flutuante Poliesportivo", precoHora: 140.00 }
-];
+// Bloqueia o acesso direto às telas internas se o usuário não estiver logado
+(function verificarAutenticacao() {
+  const paginaAtual = window.location.pathname;
+  const usuarioSessao = sessionStorage.getItem("usuarioSessao");
 
-let reservasMock = [
-  { id: 101, quadraId: 1, cliente: "Mariana Prado Silveira", data: "2024-10-24", horaInicio: "18:00", horaFim: "19:30", emailEnviado: true },
-  { id: 102, quadraId: 3, cliente: "Lucas D'Alessandro", data: "2024-10-24", horaInicio: "19:30", horaFim: "21:00", emailEnviado: true }
-];
+  if (!usuarioSessao && !paginaAtual.endsWith("login.html")) {
+    window.location.href = "login.html";
+  }
+})();
 
 /**
  * Calcula o valor proporcional da reserva com base na hora de início, fim e preço/hora.
@@ -35,8 +34,37 @@ function calcularValorReserva(horaInicio, horaFim, precoHora) {
 
 // Função auxiliar para formatar em Real (Ex: R$ 180,00)
 function formatarMoedaBRL(valor) {
-  return valor.toLocaleString("pt-BR", {
+  return Number(valor || 0).toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL"
   });
 }
+
+// Atualiza dados do usuário logado no menu lateral e ativa o botão Sair
+function inicializarSessaoELogout() {
+  const usuarioSessao = JSON.parse(sessionStorage.getItem("usuarioSessao"));
+
+  if (usuarioSessao) {
+    const elNome = document.getElementById("sessao-nome");
+    const elCargo = document.getElementById("sessao-cargo");
+    const elFoto = document.getElementById("sessao-foto");
+
+    if (elNome) elNome.textContent = usuarioSessao.nome || "Gestor";
+    if (elCargo) elCargo.textContent = usuarioSessao.cargo || "ADMIN";
+    if (elFoto && usuarioSessao.nome) {
+      elFoto.src = `https://ui-avatars.com{encodeURIComponent(usuarioSessao.nome)}&background=22c55e&color=fff&bold=true`;
+    }
+  }
+
+  const btnSair = document.getElementById("btn-sair");
+  if (btnSair) {
+    btnSair.addEventListener("click", () => {
+      if (confirm("Deseja realmente sair do sistema?")) {
+        sessionStorage.removeItem("usuarioSessao");
+        window.location.href = "login.html";
+      }
+    });
+  }
+}
+
+document.addEventListener("DOMContentLoaded", inicializarSessaoELogout);
