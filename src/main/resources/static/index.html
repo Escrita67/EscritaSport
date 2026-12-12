@@ -7,13 +7,12 @@
   <link rel="icon" href="img/sport-favicon.png">
 
   <link rel="stylesheet" href="css/style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://googleapis.com">
+  <link href="https://googleapis.com" rel="stylesheet">
 </head>
 <body>
   <header class="header">
-    <div class="logo"> <a  href="grade-horario.html">⚡EscritaSport</a></div>
-<!--    <span class="badge">H2 / MySQL + Spring Mail</span> -->
+    <div class="logo"><a href="grade-horario.html">⚡EscritaSport</a></div>
   </header>
 
   <main class="container">
@@ -68,22 +67,30 @@
           <select id="reserva-quadra" required></select>
         </div>
         <div class="form-group">
-          <label for="reserva-cliente">Nome Completo do Cliente</label>
+          <label for="reserva-cliente">Nome Completo do Cliente *</label>
           <input type="text" id="reserva-cliente" placeholder="Ex: Francisco Simão Escrita António" required>
         </div>
         <div class="form-group">
-          <label for="reserva-data">Data da Partida</label>
+          <label for="reserva-email">E-mail do Cliente (Para Confirmação) *</label>
+          <input type="email" id="reserva-email" placeholder="cliente@dominio.com" required>
+        </div>
+        <div class="form-group">
+          <label for="reserva-data">Data da Partida *</label>
           <input type="date" id="reserva-data" required>
         </div>
         <div class="grid-2">
           <div class="form-group">
-            <label for="reserva-inicio">Hora Início</label>
+            <label for="reserva-inicio">Hora Início *</label>
             <input type="time" id="reserva-inicio" required>
           </div>
           <div class="form-group">
-            <label for="reserva-fim">Hora Fim</label>
+            <label for="reserva-fim">Hora Fim *</label>
             <input type="time" id="reserva-fim" required>
           </div>
+        </div>
+        <div class="custo-total-box">
+          <span>Custo Total da Reserva:</span>
+          <strong id="reserva-custo-total">R$ 0,00</strong>
         </div>
         <button type="submit" class="btn btn-primary">Confirmar Reserva &amp; Notificar</button>
       </form>
@@ -96,6 +103,7 @@
             <th>Quadra</th>
             <th>Data</th>
             <th>Horário</th>
+            <th>Valor Total</th>
             <th>Spring Mail</th>
           </tr>
         </thead>
@@ -104,6 +112,7 @@
     </section>
   </main>
 
+  <script src="js/shared.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
