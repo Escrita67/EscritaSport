@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EscritaSport - Acesso e Registo</title>
+  <link rel="icon" href="img/sport-favicon.png">
   <link rel="stylesheet" href="css/login.css">
   <link rel="preconnect" href="https://googleapis.com">
-  <link href="https://googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://googleapis.com" rel="stylesheet">
 </head>
 <body>
 
   <header class="header">
     <div class="logo">⚡ EscritaSport</div>
-<!--    <span class="badge">H2 / MySQL + Spring Mail</span> -->
   </header>
 
   <main class="login-wrapper">
@@ -66,12 +66,12 @@
 
         <div class="form-group">
           <label for="cad-senha">Senha</label>
-          <input type="password" id="cad-senha" placeholder="Mínimo 6 caracteres" minlength="6" required>
+          <input type="password" id="cad-senha" placeholder="Mínimo 8 caracteres (Aa1)" minlength="8" maxlength="30" required>
         </div>
 
         <div class="form-group">
           <label for="cad-confirmar">Confirmar Senha</label>
-          <input type="password" id="cad-confirmar" placeholder="Repita a senha" minlength="6" required>
+          <input type="password" id="cad-confirmar" placeholder="Repita a senha" minlength="8" maxlength="30" required>
         </div>
 
         <button type="submit" class="btn btn-primary">Criar Conta</button>
