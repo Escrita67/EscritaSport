@@ -13,23 +13,36 @@ public class Reserva {
     private Long id;
 
     @ManyToOne // Relacionamento muitos-para-um com a entidade Quadra
-    @JoinColumn(name = "quadra_id") // Chave estrangeira que referencia o ID da quadra reservada
+    @JoinColumn(name = "quadra_id", nullable = false) // Chave estrangeira que referencia o ID da quadra reservada
     private Quadra quadra;
 
-    @Column(name = "nome_cliente") // Nome do cliente responsável pela reserva
+    @Column(name = "nome_cliente", nullable = false, length = 100) // Nome do cliente responsável pela reserva
     private String nomeCliente;
 
-    @Column(name = "email_cliente") // E-mail do cliente para envio de confirmação
+    @Column(name = "email_cliente", nullable = false, length = 150) // E-mail do cliente para envio de confirmação
     private String emailCliente;
 
-    @Column(name = "data_reserva") // Mapeia o campo 'data' do Java para a coluna 'data_reserva' (DATE)
+    @Column(name = "data_reserva", nullable = false) // Mapeia o campo 'data' do Java para a coluna 'data_reserva' (DATE)
     private LocalDate data;
 
-    @Column(name = "hora_inicio") // Horário de início da reserva (TIME)
+    @Column(name = "hora_inicio", nullable = false) // Horário de início da reserva (TIME)
     private LocalTime horaInicio;
 
-    @Column(name = "hora_fim") // Horário de término da reserva (TIME)
+    @Column(name = "hora_fim", nullable = false) // Horário de término da reserva (TIME)
     private LocalTime horaFim;
+
+    // Construtor vazio obrigatório para o JPA
+    public Reserva() {}
+
+    // Construtor completo
+    public Reserva(Quadra quadra, String nomeCliente, String emailCliente, LocalDate data, LocalTime horaInicio, LocalTime horaFim) {
+        this.quadra = quadra;
+        this.nomeCliente = nomeCliente;
+        this.emailCliente = emailCliente;
+        this.data = data;
+        this.horaInicio = horaInicio;
+        this.horaFim = horaFim;
+    }
 
     // Métodos Getters e Setters
     public Long getId() { return id; }
@@ -53,4 +66,3 @@ public class Reserva {
     public LocalTime getHoraFim() { return horaFim; }
     public void setHoraFim(LocalTime horaFim) { this.horaFim = horaFim; }
 }
-
