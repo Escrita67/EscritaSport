@@ -119,3 +119,19 @@ Sistema desenvolvido para gerir horários, espaços e reservas de arenas desport
 ## 📄 Licença
 
 Este projeto está sob a licença MIT. Sinta-se à vontade para usar e modificar.
+## Resumo das Atualizações
+
+Desde o último commit, o projeto **EscritaSport** foi totalmente integrado entre o front-end estático (`static/`) e o back-end **Java Spring Boot + MySQL**, removendo todos os dados simulados (mocks) e estruturando o fluxo completo de navegação e regras de negócio.
+
+### 1. Back-end (Spring Boot)
+- **Roteamento Web (`HomeController`):** Redirecionamento obrigatório da rota raiz (`/`) e rotas amigáveis para `login.html`, garantindo o acesso inicial pela tela de autenticação.
+- **Entidades JPA (`Quadra`, `Reserva`, `Usuario`):** Alinhamento de tipos (`Long`), construtores padrão e restrições de banco (`nullable`, `unique`, `length` e `precision/scale`) conforme o schema SQL `escrita_sport`.
+- **Repositórios (`QuadraRepository`, `ReservaRepository`, `UsuarioRepository`):** Adição de `@Repository` e consulta `findByEmailAndSenha` para autenticação de login.
+- **Regras de Negócio & E-mail (`ReservaService`, `EmailService`):** Tratamento de conflitos de horário com `IllegalStateException` (HTTP 409), validação de quadra nula e tratamento de exceções no disparo de confirmação via **Spring Mail**.
+- **Endpoints REST (`UsuarioController`, `QuadraController`, `ReservaController`):** Criação do endpoint `POST /api/usuarios/login`, atribuição de cargo padrão no cadastro, habilitação de CORS e tratamento de integridade referencial na exclusão de quadras.
+
+### 2. Front-end (HTML, CSS e JavaScript)
+- **Autenticação e Sessão (`login.html`, `login.js`, `shared.js`):** Fluxo completo de cadastro e login integrado ao banco MySQL, redirecionamento obrigatório para `grade-horario.html` após autenticação, proteção de rotas privadas e controle de logout na barra lateral.
+- **Grade de Horários em Tempo Real (`grade-horario.html`, `grade-horario.js`):** Substituição dos mocks por consultas reais à API, filtro por data, seleção livre de horário de início e fim da partida no modal, e-mail obrigatório do cliente e cálculo automático do custo total.
+- **Gestão de Quadras, Reservas e Painel CRUD (`quadras.js`, `reservar-clientes.js`, `app.js`, `index.html`):** Padronização dos payloads JSON (`precoPorHora`, `nomeCliente`, `emailCliente`), e-mail obrigatório nas reservas e exibição do valor total proporcional no relatório.
+- **Estilização (`style.css`, `grade-horario.css`, `reservar-cliente.css`):** Ajustes visuais na paleta escura + verde-limão neon (`#ccff00`), estilização do filtro de data, selects do modal, caixa de custo total e botões de ação.
