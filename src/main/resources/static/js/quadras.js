@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
 
   // URL base da API do Spring Boot
-  const API_URL = "http://localhost:8080/api/quadras";
+  const API_QUADRAS = "http://localhost:8080/api/quadras";
 
   // Lista que receberá os dados reais do banco
   let quadras = [];
@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   async function carregarQuadras() {
     try {
-      const resposta = await fetch(API_URL);
+      const resposta = await fetch(API_QUADRAS);
       if (!resposta.ok) throw new Error("Erro ao buscar quadras do servidor");
 
       quadras = await resposta.json();
@@ -37,8 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     container.innerHTML = "";
 
     quadras.forEach(quadra => {
-      // Compatibilidade caso o back-end envie 'precoPorHora' ou 'precoHora'
-      const valorHora = Number(quadra.precoPorHora ?? quadra.precoHora ?? 0);
+      const valorHora = Number(quadra.precoPorHora ?? 0);
 
       const card = document.createElement("div");
       card.className = "quadra-card";
@@ -59,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <span>Modo Noturno Habilitado</span>
           </div>
           <div class="quadra-actions">
-            <a href="grade-horarios.html" class="btn btn-secondary btn-ver-grade">Ver Grade</a>
+            <a href="grade-horario.html" class="btn btn-secondary btn-ver-grade">Ver Grade</a>
             <button type="button" class="btn btn-excluir" data-id="${quadra.id}">Excluir</button>
           </div>
         </div>
@@ -81,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!confirm("Remover esta quadra?")) return;
 
     try {
-      const resposta = await fetch(`${API_URL}/${id}`, {
+      const resposta = await fetch(`${API_QUADRAS}/${id}`, {
         method: "DELETE"
       });
 
@@ -118,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
 
       try {
-        const resposta = await fetch(API_URL, {
+        const resposta = await fetch(API_QUADRAS, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(novaQuadra)
