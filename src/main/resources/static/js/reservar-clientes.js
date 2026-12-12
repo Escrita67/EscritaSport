@@ -1,9 +1,7 @@
-const quadraSelecionada = quadrasMock.find(q => Number(q.id) === Number(quadraId));
-const total = calcularValorReserva(horaInicio, horaFim, quadraSelecionada.precoHora);
+document.addEventListener("DOMContentLoaded", async () => {
+  let quadras = [];
+  let reservas = [];
 
-console.log(formatarMoedaBRL(total)); // Exibe "R$ 180,00" para 1h30min
-
-document.addEventListener("DOMContentLoaded", () => {
   const tbody = document.querySelector("#tabela-logs tbody");
   const inputFiltro = document.getElementById("filtro");
   const kpiCount = document.getElementById("kpi-count-reservas");
@@ -17,15 +15,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const editId = document.getElementById("edit-reserva-id");
   const editCliente = document.getElementById("edit-cliente");
+  const editEmail = document.getElementById("edit-email");
   const editQuadra = document.getElementById("edit-quadra");
   const editData = document.getElementById("edit-data");
   const editHoraInicio = document.getElementById("edit-hora-inicio");
   const editHoraFim = document.getElementById("edit-hora-fim");
 
+  // =========================================================================
+  // 1. BUSCAR QUADRAS E RESERVAS DO BANCO DE DADOS (GET)
+  // =========================================================================
+  async function carregarDadosDoBanco() {
+    try {
+      const [respQuadras, respReservas] = await Promise.all([
+        fetch(`${API_URL}/quadras`),
+        fetch(`${API_URL}/reservas`)
+      ]);
+
+      quadras = respQuadras.ok ? await respQuadras.json() : [];
+      reservas = respReservas.ok ? await respReservas.json() : [];
+
+      carregarOpcoesQuadras();
+      renderizarTabela(inputFiltro ? inputFiltro.value : "");
+    } catch (erro) {
+      console.error("Erro ao carregar dados do banco:", erro);
+    }
+  }
+
   function carregarOpcoesQuadras() {
-    if (!editQuadra || typeof quadrasMock === "undefined") return;
+    if (!editQuadra) return;
     editQuadra.innerHTML = "";
-    quadrasMock.forEach(q => {
+    quadras.forEach(q => {
       const opt = document.createElement("option");
       opt.value = q.id;
       opt.textContent = `${q.nome} (${q.tipoPiso})`;
@@ -33,21 +52,33 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function obterNomeQuadra(quadraId) {
-    if (typeof quadrasMock === "undefined") return `Quadra #${quadraId}`;
-    const quadra = quadrasMock.find(q => Number(q.id) === Number(quadraId));
-    return quadra ? quadra.nome : `Quadra #${quadraId}`;
+  function obterNomeQuadra(reserva) {
+    if (reserva.quadra && reserva.quadra.nome) return reserva.quadra.nome;
+    const qId = reserva.quadra ? reserva.quadra.id : reserva.quadraId;
+    const quadra = quadras.find(q => Number(q.id) === Number(qId));
+    return quadra ? quadra.nome : `Quadra #${qId}`;
   }
 
+  function obterPrecoQuadra(reserva) {
+    if (reserva.quadra && reserva.quadra.precoPorHora != null) return reserva.quadra.precoPorHora;
+    const qId = reserva.quadra ? reserva.quadra.id : reserva.quadraId;
+    const quadra = quadras.find(q => Number(q.id) === Number(qId));
+    return quadra ? quadra.precoPorHora : 0;
+  }
+
+  // =========================================================================
+  // 2. RENDERIZAR TABELA COM DADOS REAIS DO BANCO
+  // =========================================================================
   function renderizarTabela(termoBusca = "") {
-    if (!tbody || typeof reservasMock === "undefined") return;
+    if (!tbody) return;
     tbody.innerHTML = "";
 
     const termo = termoBusca.toLowerCase().trim();
-    const filtradas = reservasMock.filter(r => {
-      const nomeQuadra = obterNomeQuadra(r.quadraId).toLowerCase();
+    const filtradas = reservas.filter(r => {
+      const nomeQuadra = obterNomeQuadra(r).toLowerCase();
       return (
-        r.cliente.toLowerCase().includes(termo) ||
+        (r.nomeCliente || "").toLowerCase().includes(termo) ||
+        (r.emailCliente || "").toLowerCase().includes(termo) ||
         nomeQuadra.includes(termo)
       );
     });
@@ -55,32 +86,44 @@ document.addEventListener("DOMContentLoaded", () => {
     if (kpiCount) kpiCount.textContent = filtradas.length;
 
     filtradas.forEach(reserva => {
+      const custoTotal = calcularValorReserva(
+        reserva.horaInicio,
+        reserva.horaFim,
+        obterPrecoQuadra(reserva)
+      );
+
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>#${reserva.id}</td>
-        <td><strong>${reserva.cliente}</strong></td>
-        <td>${obterNomeQuadra(reserva.quadraId)}</td>
-        <td>${reserva.data || "Hoje"}</td>
+        <td><strong>${reserva.nomeCliente}</strong></td>
+        <td>${reserva.emailCliente}</td>
+        <td>${obterNomeQuadra(reserva)}</td>
+        <td>${reserva.data}</td>
         <td>${reserva.horaInicio} - ${reserva.horaFim}</td>
+        <td><strong>${formatarMoedaBRL(custoTotal)}</strong></td>
         <td><span class="badge-mail">✔ Enviado</span></td>
         <td>
           <button type="button" class="btn-editar-row" data-id="${reserva.id}">Editar</button>
+          <button type="button" class="btn-excluir-row" data-id="${reserva.id}">Excluir</button>
         </td>
       `;
       tbody.appendChild(tr);
     });
   }
 
-  // Abre o modal já preenchido com os dados atuais daquela reserva
+  // =========================================================================
+  // 3. MODAL DE EDIÇÃO E EXCLUSÃO INTEGRADOS COM PUT / DELETE
+  // =========================================================================
   function abrirModalEdicao(id) {
-    const reserva = reservasMock.find(r => Number(r.id) === Number(id));
+    const reserva = reservas.find(r => Number(r.id) === Number(id));
     if (!reserva) return;
 
     alertaErro.style.display = "none";
     editId.value = reserva.id;
-    editCliente.value = reserva.cliente;
-    editQuadra.value = reserva.quadraId;
-    editData.value = reserva.data || new Date().toISOString().split("T");
+    editCliente.value = reserva.nomeCliente;
+    editEmail.value = reserva.emailCliente || "";
+    editQuadra.value = reserva.quadra ? reserva.quadra.id : reserva.quadraId;
+    editData.value = reserva.data;
     editHoraInicio.value = reserva.horaInicio;
     editHoraFim.value = reserva.horaFim;
 
@@ -91,57 +134,58 @@ document.addEventListener("DOMContentLoaded", () => {
     modalEditar.classList.remove("active");
   }
 
-  // Clique no botão "Editar" da linha
-  tbody.addEventListener("click", (event) => {
+  tbody.addEventListener("click", async (event) => {
     const btnEditar = event.target.closest(".btn-editar-row");
     if (btnEditar) {
       abrirModalEdicao(btnEditar.dataset.id);
+      return;
+    }
+
+    const btnExcluir = event.target.closest(".btn-excluir-row");
+    if (btnExcluir) {
+      const id = Number(btnExcluir.dataset.id);
+      if (!confirm("Deseja realmente cancelar esta reserva?")) return;
+
+      const resposta = await fetch(`${API_URL}/reservas/${id}`, { method: "DELETE" });
+      if (resposta.ok) {
+        await carregarDadosDoBanco();
+      } else {
+        alert("Erro ao excluir reserva.");
+      }
     }
   });
 
-  // Atualiza a própria reserva existente
-  formEditar.addEventListener("submit", (event) => {
+  formEditar.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const id = Number(editId.value);
-    const cliente = editCliente.value.trim();
-    const quadraId = Number(editQuadra.value);
-    const data = editData.value;
-    const horaInicio = editHoraInicio.value;
-    const horaFim = editHoraFim.value;
+    const payload = {
+      nomeCliente: editCliente.value.trim(),
+      emailCliente: editEmail.value.trim(),
+      quadra: { id: Number(editQuadra.value) },
+      data: editData.value,
+      horaInicio: editHoraInicio.value,
+      horaFim: editHoraFim.value
+    };
 
-    if (horaFim <= horaInicio) {
-      alertaErro.textContent = "A hora de fim deve ser posterior à hora de início.";
-      alertaErro.style.display = "block";
-      return;
+    try {
+      const resposta = await fetch(`${API_URL}/reservas/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (resposta.ok) {
+        fecharModalEdicao();
+        await carregarDadosDoBanco();
+      } else {
+        const msgErro = await resposta.text();
+        alertaErro.textContent = msgErro || "Erro ao atualizar reserva.";
+        alertaErro.style.display = "block";
+      }
+    } catch (erro) {
+      console.error("Erro ao atualizar:", erro);
     }
-
-    // Valida conflito ignorando a própria reserva que está a ser editada (Number(r.id) !== id)
-    const conflito = reservasMock.some(r =>
-      Number(r.id) !== id &&
-      Number(r.quadraId) === quadraId &&
-      (r.data || data) === data &&
-      (horaInicio < r.horaFim && horaFim > r.horaInicio)
-    );
-
-    if (conflito) {
-      alertaErro.textContent = "Conflito: outra reserva já ocupa esta quadra neste horário.";
-      alertaErro.style.display = "block";
-      return;
-    }
-
-    // Localiza a reserva original e atualiza os dados dela no mesmo lugar
-    const reservaExistente = reservasMock.find(r => Number(r.id) === id);
-    if (reservaExistente) {
-      reservaExistente.cliente = cliente;
-      reservaExistente.quadraId = quadraId;
-      reservaExistente.data = data;
-      reservaExistente.horaInicio = horaInicio;
-      reservaExistente.horaFim = horaFim;
-    }
-
-    fecharModalEdicao();
-    renderizarTabela(inputFiltro ? inputFiltro.value : "");
   });
 
   btnFecharEditar.addEventListener("click", fecharModalEdicao);
@@ -154,6 +198,5 @@ document.addEventListener("DOMContentLoaded", () => {
     inputFiltro.addEventListener("input", () => renderizarTabela(inputFiltro.value));
   }
 
-  carregarOpcoesQuadras();
-  renderizarTabela();
+  await carregarDadosDoBanco();
 });
