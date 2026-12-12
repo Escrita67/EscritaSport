@@ -1,4 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const API_USUARIOS = "http://localhost:8080/api/usuarios";
+
   // Elementos das abas e formulários
   const tabLogin = document.getElementById("tab-login");
   const tabCadastro = document.getElementById("tab-cadastro");
@@ -45,52 +47,47 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // =========================================================================
-  // 1. ENTRAR NO SISTEMA -> SALVA SESSÃO E REDIRECIONA PARA grade-horario.html
+  // 1. ENTRAR NO SISTEMA -> AUTENTICA NO BANCO E REDIRECIONA PARA grade-horario.html
   // =========================================================================
   if (formLogin) {
-    formLogin.addEventListener("submit", (event) => {
-      event.preventDefault(); // Impede o recarregamento padrão da página
+    formLogin.addEventListener("submit", async (event) => {
+      event.preventDefault();
 
-      const usuarioInput = document.getElementById("login-usuario").value.trim();
-      const senhaInput = document.getElementById("login-senha").value.trim();
+      const email = document.getElementById("login-usuario").value.trim();
+      const senha = document.getElementById("login-senha").value.trim();
 
-      if (!usuarioInput || !senhaInput) {
-        mostrarErro("Preencha o usuário e a senha para entrar.");
+      if (!email || !senha) {
+        mostrarErro("Preencha o e-mail e a senha para entrar.");
         return;
       }
 
-      // Verifica se existe uma conta criada no cadastro ou extrai o nome do e-mail
-      const contaSalva = JSON.parse(localStorage.getItem("contaCadastrada"));
-      let nomeExibicao = usuarioInput.includes("@")
-        ? usuarioInput.split("@")[0]
-        : usuarioInput;
+      try {
+        const resposta = await fetch(`${API_USUARIOS}/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, senha })
+        });
 
-      // Capitaliza a primeira letra (ex: "admin" -> "Admin")
-      nomeExibicao = nomeExibicao.charAt(0).toUpperCase() + nomeExibicao.slice(1);
-
-      if (contaSalva && contaSalva.email === usuarioInput) {
-        nomeExibicao = contaSalva.nome;
+        if (resposta.ok) {
+          const usuarioAutenticado = await resposta.json();
+          sessionStorage.setItem("usuarioSessao", JSON.stringify(usuarioAutenticado));
+          window.location.href = "grade-horario.html";
+        } else {
+          const msgErro = await resposta.text();
+          mostrarErro(msgErro || "E-mail ou senha inválidos.");
+        }
+      } catch (erro) {
+        console.error("Erro ao conectar com o servidor:", erro);
+        mostrarErro("Não foi possível conectar ao servidor Spring Boot.");
       }
-
-      // Salva os dados da sessão para aparecer no rodapé do menu (foto + nome)
-      const dadosSessao = {
-        nome: nomeExibicao,
-        cargo: "Dono da Arena",
-        foto: `https://ui-avatars.com{encodeURIComponent(nomeExibicao)}&background=22c55e&color=fff&bold=true`
-      };
-
-      localStorage.setItem("usuarioSessao", JSON.stringify(dadosSessao));
-
-      // Redireciona imediatamente para a grade de horários
-      window.location.href = "grade-horario.html";
     });
   }
 
   // =========================================================================
-  // 2. CRIAR CONTA -> GUARDA OS DADOS E VOLTA PARA A ABA DE LOGIN
+  // 2. CRIAR CONTA -> SALVA NO BANCO MYSQL E VOLTA PARA A ABA DE LOGIN
   // =========================================================================
   if (formCadastro) {
-    formCadastro.addEventListener("submit", (event) => {
+    formCadastro.addEventListener("submit", async (event) => {
       event.preventDefault();
 
       const nome = document.getElementById("cad-nome").value.trim();
@@ -103,12 +100,26 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      localStorage.setItem("contaCadastrada", JSON.stringify({ nome, email, senha }));
+      try {
+        const resposta = await fetch(API_USUARIOS, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nome, email, senha, cargo: "ADMIN" })
+        });
 
-      mostrarSucesso("Conta criada com sucesso! Faça login para entrar.");
-      formCadastro.reset();
-      if (tabLogin) tabLogin.click();
-      document.getElementById("login-usuario").value = email;
+        if (resposta.ok) {
+          mostrarSucesso("Conta criada com sucesso! Faça login para entrar.");
+          formCadastro.reset();
+          if (tabLogin) tabLogin.click();
+          document.getElementById("login-usuario").value = email;
+        } else {
+          const msgErro = await resposta.text();
+          mostrarErro(msgErro || "Erro ao cadastrar usuário. Verifique os requisitos da senha.");
+        }
+      } catch (erro) {
+        console.error("Erro ao cadastrar:", erro);
+        mostrarErro("Não foi possível conectar ao servidor Spring Boot.");
+      }
     });
   }
 });
